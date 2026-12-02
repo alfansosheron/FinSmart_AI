@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated model cache
+model_cache.joblib
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Backups
+backup_before_prophet/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# EasyOCR model weights
+models/easyocr/*.pth
