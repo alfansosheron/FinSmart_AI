@@ -1,269 +1,110 @@
-# FinSmart AI
-### Intelligent Personal Finance Assistant with OCR, Machine Learning & Predictive Analytics
+# FinSmart AI — An Intelligent Personal Finance Assistant
 
-FinSmart AI is an intelligent personal finance management application designed to simplify expense tracking, automate receipt processing, classify transactions using machine learning, and provide insights into spending patterns through predictive analytics.
+[![Streamlit](https://img.shields.io/badge/Framework-Streamlit-FF4B4B?style=flat&logo=streamlit)](https://streamlit.io/)
+[![SQLite](https://img.shields.io/badge/Database-SQLite3-003B57?style=flat&logo=sqlite)](https://www.sqlite.org/)
+[![Scikit-Learn](https://img.shields.io/badge/ML-Scikit--Learn-F7931E?style=flat&logo=scikit-learn)](https://scikit-learn.org/)
+[![EasyOCR](https://img.shields.io/badge/OCR-EasyOCR-4B8BBE?style=flat)](https://github.com/JaidedAI/EasyOCR)
+[![Prophet](https://img.shields.io/badge/Forecasting-Prophet-008080?style=flat)](https://facebook.github.io/prophet/)
+[![Plotly](https://img.shields.io/badge/Visualization-Plotly-3F4F75?style=flat&logo=plotly)](https://plotly.com/)
 
-Built as an undergraduate Computer Science and Engineering project, the application combines Optical Character Recognition (OCR), supervised machine learning, time-series forecasting, interactive visualizations, and database management in a unified web interface.
-
----
-
-## Overview
-
-Managing personal finances manually can be time-consuming and makes it difficult to identify spending patterns or anticipate future expenses.
-
-FinSmart AI addresses these challenges by providing an automated platform that allows users to record expenses, extract transaction information from receipts, categorize spending, visualize financial activity, and forecast future expenditure.
-
-## Key Features
-
-### 1. Interactive Financial Dashboard
-- Displays total expenditure and transaction statistics.
-- Provides category-wise spending breakdowns.
-- Visualizes daily spending trends.
-- Presents financial information through interactive charts.
-
-### 2. Manual Expense Management
-- Add transactions with descriptions, amounts, dates, and categories.
-- Receive machine-learning-based category recommendations.
-- Store and manage transaction records using SQLite.
-
-### 3. OCR-Based Receipt Scanning
-- Upload receipt images for automatic text extraction.
-- Uses EasyOCR to recognize text from receipts.
-- Extracts relevant information such as merchant names, dates, and amounts.
-- Provides editable fields for reviewing extracted information.
-- Allows users to verify and correct details before saving transactions.
-
-### 4. Machine Learning Expense Classification
-- Uses TF-IDF for text feature extraction.
-- Implements the Multinomial Naive Bayes classification algorithm.
-- Predicts expense categories from transaction descriptions.
-- Provides category probability distributions through an ML inspection interface.
-
-### 5. Predictive Expense Analytics
-- Uses Facebook Prophet for time-series forecasting.
-- Analyses historical expenditure patterns.
-- Estimates future spending trends.
-- Helps users understand potential future budget requirements.
-
-### 6. Transaction History & Data Export
-- Displays recorded transactions.
-- Supports transaction filtering.
-- Provides CSV export functionality.
+**FinSmart AI** is an offline-capable personal finance web application built with **Python, Streamlit, SQLite, EasyOCR, Scikit-learn, Prophet, Pandas, and Plotly**. It combines real receipt scanning, machine learning expense categorization, time-series month-end forecasting, multi-currency analytics, and a grounded offline AI Financial Coach.
 
 ---
 
-## Technology Stack
+## Core Features (7 Application Pages)
 
-| Component | Technology |
-|---|---|
-| Programming Language | Python |
-| Frontend & Web Framework | Streamlit |
-| Database | SQLite |
-| OCR Engine | EasyOCR |
-| Machine Learning | Scikit-learn |
-| Text Feature Extraction | TF-IDF |
-| Classification Algorithm | Multinomial Naive Bayes |
-| Predictive Analytics | Facebook Prophet |
-| Data Processing | Pandas, NumPy |
-| Data Visualization | Plotly |
-| Testing | Python Unittest |
+1. **Dashboard & Analytics (`app.py`)**
+   - Strictly currency-isolated KPI metrics (`Total Spending`, `Transactions`, `Average Transaction`, `Top Category`) for `INR`, `USD`, `EUR`, and `GBP`.
+   - Interactive Plotly visualizations (category breakdown chart and daily spending trend) built directly from live SQLite queries.
 
----
+2. **Add Expense (Manual)**
+   - Enter amount, currency, date, and description with live AI category recommendations.
+   - Preserves explicit user category overrides and warns on low-confidence predictions rather than pretending certainty.
 
-## System Architecture
+3. **Receipt OCR Scanner (`ocr_processor.py`)**
+   - Uses **EasyOCR** (`detail=1`) with OpenCV/PIL preprocessing (EXIF orientation correction, size normalization, Hough-line deskewing, conditional CLAHE contrast recovery, mild unsharp masking).
+   - Tilt-aware spatial row reconstruction for multi-column bills, currency detection (`INR`, `USD`, `EUR`, `GBP`), watermark/address/GST filtering, final total isolation (`GRAND TOTAL`, `NET PAYABLE`, `BILL AMOUNT`, `AMOUNT PAID`, split totals, comma formatting), transaction vs. print-date prioritization, and itemized line extraction.
+   - Human-in-the-loop editable review form with missing/ambiguous field warnings and duplicate-save protection before database insertion.
 
-```mermaid
-flowchart TD
-    A[User] --> B[Streamlit Web Application]
+4. **Transaction History**
+   - Search and filter stored transactions by category, currency, and entry source (`manual` vs. `ocr`), delete individual rows, and export records to CSV.
 
-    B --> C[Expense Management]
-    B --> D[Receipt OCR]
-    B --> E[Dashboard & Analytics]
-    B --> F[Transaction History]
-    B --> G[ML Classifier]
-    B --> H[Expense Forecasting]
+5. **ML Category Classifier (`ml_classifier.py`, `sample_data.py`)**
+   - Word `(1, 2)`-gram + character `char_wb` `(3, 5)`-gram `FeatureUnion` TF-IDF vectorization paired with `MultinomialNB(alpha=0.5)` across 8 fixed categories (`200` balanced training descriptions, `25` per category) with SHA-256 corpus-hash cache invalidation and low-confidence review thresholds (`< 0.30`).
 
-    C --> I[Naive Bayes Classifier]
-    D --> J[EasyOCR Engine]
-    J --> K[Receipt Information Parser]
-    K --> L[Editable Review Form]
+6. **Month-End Spending Prediction (`forecaster.py`)**
+   - Currency-isolated daily aggregation with explicit zero-spending day fill (`0.0`), one-time exceptional expense isolation (without modifying database records), constrained Prophet trend fitting (`flat` on short spans, damped linear on longer spans), non-negative predictions, simple daily-mean baseline comparisons, reliability ratings (`high` / `moderate` / `low`), and out-of-sample holdout backtesting.
 
-    L --> M[(SQLite Database)]
-    C --> M
-
-    M --> E
-    M --> F
-    M --> H
-    M --> G
-```
+7. **AI Financial Coach (`financial_coach.py`)**
+   - Clean, chat-first personal finance assistant powered by an offline deterministic reasoning engine grounded in live SQLite records, category budgets (`budgets` table with 80%/100% alerts), outlier-vs-everyday analysis, and Prophet trend forecasts (optional opt-in LLM hook without requiring paid APIs).
 
 ---
 
 ## Project Structure
 
 ```text
-FinSmart-AI/
-│
-├── app.py
-├── database.py
-├── ocr_processor.py
-├── ml_classifier.py
-├── forecaster.py
-├── sample_data.py
-│
-├── test_app.py
-├── test_forecaster.py
-│
-├── requirements.txt
-├── README.md
-├── .gitignore
-│
-└── models/
-    └── easyocr/
+finsmart-ai-share/
+├── app.py                     # Main Streamlit application & 7-page navigation
+├── database.py                # SQLite schema (expenses & budgets) and CRUD queries
+├── sample_data.py             # 8 categories, seed expenses & 200-sample ML corpus
+├── ml_classifier.py           # Word + char TF-IDF & MultinomialNB expense classifier
+├── ocr_processor.py           # Preprocessing, EasyOCR spatial reconstruction & parser
+├── forecaster.py              # Zero-filled, outlier-aware Prophet forecaster & backtester
+├── financial_coach.py         # Grounded offline AI Financial Coach & budget alerts
+├── create_sample_receipt.py   # Utility to generate demo sample_receipt.png
+├── sample_receipt.png         # Demo INR restaurant receipt image
+├── requirements.txt           # Python package requirements
+├── start_finsmart.bat         # Windows launcher script
+├── .gitignore                 # Excludes DB files, cached models, venvs & secrets
+├── test_app.py                # DB, ML, OCR, Dashboard & History unit/integration suite
+├── test_ml_classifier.py      # 64-item zero-overlap held-out ML evaluation suite
+├── test_ocr_evaluation.py     # 10-receipt OCR benchmark & edge-case regression suite
+├── test_forecaster.py         # Forecasting edge-case & holdout backtesting suite
+└── test_coach.py              # Budget threshold, isolation & Coach QA test suite
 ```
-
-*The project may also contain supporting assets and testing utilities.*
 
 ---
 
 ## Installation & Setup
 
 ### Prerequisites
+- **Python:** 3.10 – 3.13
+- **OS:** Windows 10/11, macOS, or Linux
 
-- Python 3.10 or later.
-- Git.
-- Internet connection for installing dependencies and downloading OCR models when required.
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/alfansosheron/FinSmart_AI.git
-```
-
-### 2. Navigate to the project directory
-
-```bash
-cd FinSmart_AI
-```
-
-### 3. Create a virtual environment
-
-```bash
-python -m venv .venv
-```
-
-### 4. Activate the virtual environment
-
-**Windows PowerShell:**
-
+### Local Setup
 ```powershell
+cd C:\Users\Lenovo\OneDrive\Desktop\finsmart-ai-share
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-
-**Windows Command Prompt:**
-
-```cmd
-.\.venv\Scripts\activate.bat
-```
-
-**Linux / macOS:**
-
-```bash
-source .venv/bin/activate
-```
-
-### 5. Install dependencies
-
-```bash
 pip install -r requirements.txt
 ```
 
-### 6. Run the application
-
-```bash
+### Run the Application
+```powershell
 streamlit run app.py
 ```
-
-The application will be available locally at:
-
-`http://localhost:8501`
+Or double-click `start_finsmart.bat` on Windows (automatically detects `.venv` in the project or configured scratch environment and starts `app.py` at `http://localhost:8501`).
 
 ---
 
-## Machine Learning Methodology
+## Automated Tests
 
-### Expense Classification
+All 52 tests across the 5 test modules use isolated temporary databases so `finsmart.db` is never modified:
 
-FinSmart AI uses the Multinomial Naive Bayes algorithm to classify transaction descriptions into relevant expense categories.
-
-The classification pipeline consists of:
-
-1. Collecting labelled expense descriptions.
-2. Converting text into numerical features using TF-IDF.
-3. Training the Multinomial Naive Bayes classifier.
-4. Predicting categories for new transaction descriptions.
-5. Displaying classification probabilities.
-
-### Receipt Information Extraction
-
-The receipt processing pipeline uses EasyOCR to detect and recognize text from uploaded receipt images.
-
-The extracted text is processed using contextual parsing techniques to identify relevant transaction information. Users can review and edit the extracted information before saving it.
-
-### Expense Forecasting
-
-Facebook Prophet is used to analyse historical expenditure data and generate time-series spending forecasts.
-
-This provides an estimate of future expenditure based on observed historical patterns.
-
----
-
-## Testing
-
-The project includes automated tests for important application components.
-
-Run the application test suite:
-
-```bash
-python -m unittest test_app.py
+```powershell
+python -m unittest test_ml_classifier test_ocr_evaluation test_app test_forecaster test_coach -v
 ```
 
-Run forecasting tests:
-
-```bash
-python -m unittest test_forecaster.py
-```
-
-Testing covers relevant database operations, machine learning functionality, OCR processing, and forecasting components.
+Latest verified test & benchmark summary:
+- **Total automated tests:** `52/52` passed (`OK`)
+- **ML Classifier (`test_ml_classifier.py`):** `63/64 (98.4%)` held-out accuracy across 8 categories (zero overlap with training corpus)
+- **Receipt OCR Benchmark (`test_ocr_evaluation.py`):** `10/10` Merchant, `10/10` Date, `10/10` Final Total, `8/10` strict line-item receipt match (`24/27 = 88.9%` item recall) on `sample_receipt.png` plus 9 rendered real-world test conditions
+- **Forecaster Backtesting (`test_forecaster.py`):** Verified out-of-sample holdout backtests, empty/1-day/sparse guards, outlier isolation, completed months, and non-negative predictions
 
 ---
 
-## Future Enhancements
-
-Potential future improvements include:
-
-- LLM-powered AI Financial Coach for conversational financial assistance.
-- Personalized savings recommendations.
-- Intelligent spending insights and anomaly detection.
-- Monthly budget allocation and threshold alerts.
-- Improved financial reporting and analytics.
-
----
-
-## Project Information
-
-**Project:** FinSmart AI  
-**Domain:** Artificial Intelligence & Personal Finance Management  
-**Department:** Computer Science & Engineering  
-**Institution:** Visvesvaraya Technological University (VTU)  
-**Project Type:** Undergraduate Mini Project
-
----
-
-## Acknowledgements
-
-We acknowledge the open-source communities and developers behind the technologies used in this project, particularly Python, Streamlit, EasyOCR, Scikit-learn, Facebook Prophet, SQLite, and Plotly.
-
----
-
-*FinSmart AI — Making personal finance management smarter through automation and intelligent analytics.*
+## Known Limitations
+- **Receipt OCR:** Heavy perspective skew (>15°), crumpled/glare-obscured mobile photos, or visually similar digits (e.g. `6` vs. `8`) can still misread characters; the editable review form and confidence alerts remain essential before saving.
+- **ML Classifier:** Trained on a curated 200-phrase English dataset; unfamiliar brand names or ambiguous short phrases trigger low-confidence manual-review warnings (`< 30%`).
+- **Prophet Forecasting:** Needs at least 5 active spending days with variation. Short or sparse histories with long unlogged gaps receive a explicit `low` reliability rating, and simple daily-mean baselines perform similarly on short (<1.5 month) personal histories.
+- **Streamlit Cloud Notes:** Deploying all ML/OCR/Forecasting stacks (`torch`, `easyocr`, `prophet`, `cmdstanpy`) together can exceed Streamlit Community Cloud free-tier RAM (1 GB) and build time limits, and SQLite (`finsmart.db`) uses ephemeral container storage on free cloud hosting. For live demonstrations, running locally is recommended.
